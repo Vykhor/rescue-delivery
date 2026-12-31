@@ -13,9 +13,13 @@ A timeout means "unknown", not "failed".
 1. In one transaction, hold a slot, block the parcel and save a `PENDING` booking with its own ID.
 2. Call the partner outside the transaction, with the booking ID as idempotency key **[A: supported]**.
 3. After a timeout, a background job repeats the call with the same ID. The hold stays, because releasing it could lead to a second booking elsewhere.
-4. Accepted: issue the receipt. Rejected: release the slot and parcel, and suggest another point. Still unknown after 15 minutes **[A]**: support settles it with the partner.
+4. Accepted: issue the receipt. Rejected: release the slot and the parcel. Still unknown after 15 minutes **[A]**: support settles it with the partner, and the parcel stays blocked until then.
 
-**The customer sees** "We are confirming your pickup point" (HTTP 202), then a confirmation or a suggestion. A retry with the same key returns the same booking.
+**The customer sees** the current state of the booking, also on a retry with the same key and point:
+
+- **Pending** (202): "We are confirming your pickup point". After 15 minutes: "This is taking longer than usual. Support is checking it, you do not need to do anything."
+- **Accepted** (201): the receipt.
+- **Rejected** (409): the reason and the best available point, without a new partner call. The key can then be used for another point, because failed attempts do not reserve it.
 
 ## 3. Second country with different rules
 
@@ -36,7 +40,7 @@ To roll back, turn the flag off: new partner bookings stop, while the background
 | Busy point | Requests wait on one row | Handled in order, in memory |
 | Effort | Low | High |
 
-**Choice: A.** It keeps the guarantee simple, and state must survive a restart anyway. Reconsider B only if measurements show that waiting on busy points is a real problem.
+**Choice: A.** It keeps the guarantee simple, and state must survive a restart anyway. Reconsider B only if busy points prove to be a bottleneck.
 
 ## 6. First release: three instances, one country, one partner behind a flag
 

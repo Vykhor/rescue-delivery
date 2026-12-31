@@ -58,7 +58,7 @@ service/impl/  service implementations
 
 - Always prefer the Stream API to loops where possible.
 - Streams have no side effects: never change state in `map`, `peek` or `forEach`. Do not use `parallelStream()`.
-- Code, comments and documentation are in English.
+- Code, comments and documentation are in English. `README_UK.md` is a Ukrainian translation of `README.md`; keep both in sync.
 
 ## HTTP API
 

@@ -1,6 +1,6 @@
 # Rescue delivery
 
-English | [Українська](README_uk.md)
+English | [Українська](README_UK.md)
 
 Backend service that lets a customer redirect an in-transit parcel to another pickup point.
 The customer finds a suitable point, takes a slot, can safely repeat the request if the response
