@@ -32,11 +32,11 @@ Base package `com.redirect`, organised by layer:
 
 ```
 config/        Spring and OpenAPI configuration
-controller/    HTTP only: read the request, call a service, return a DTO
+controller/    HTTP only: read the request, call a service, return a ResponseEntity
 dto/           request and response records
 entity/        in-memory state records and enums
 exceptions/    custom exceptions and ServletGlobalExceptionHandler
-mapper/        MapStruct mappers, entity <-> DTO
+mapper/        MapStruct mappers, entity <-> DTO, called only by services
 repository/    in-memory state, loading of initial data
 service/       service interfaces
 service/impl/  service implementations
@@ -47,6 +47,10 @@ service/impl/  service implementations
 - DTO class names end with `Dto`, entity class names end with `Entity`. Both are records.
 - Every service has an interface `XxxService` in `service` and an implementation `XxxServiceImpl` in `service.impl`.
 - Controllers and other services inject the interface, never the implementation.
+- Controllers depend on services only. They never use mappers, repositories or entities.
+- Service methods called by controllers return DTOs, never entities. The service implementation calls the mapper.
+- Controller methods return `ResponseEntity<T>`, where `T` is the type returned by the service method.
+- Services that are used only by other services, such as `PickupPointSelectionService`, may work with entities.
 - Repositories do not need interfaces.
 - Constructor injection only.
 

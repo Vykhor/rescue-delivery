@@ -1,15 +1,14 @@
 package com.redirect.controller;
 
+import com.redirect.dto.PickupPointDto;
+import com.redirect.dto.ReceiptDto;
 import com.redirect.entity.ParcelStatus;
-import com.redirect.entity.PickupPointEntity;
-import com.redirect.entity.ReceiptEntity;
 import com.redirect.exceptions.IdempotencyKeyConflictException;
 import com.redirect.exceptions.ParcelNotEligibleException;
 import com.redirect.exceptions.ParcelNotFoundException;
 import com.redirect.exceptions.PointFullException;
 import com.redirect.exceptions.PointNotEligibleException;
 import com.redirect.exceptions.PointNotFoundException;
-import com.redirect.mapper.RedirectionMapperImpl;
 import com.redirect.service.ParcelRedirectionService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -18,7 +17,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.json.JsonCompareMode;
@@ -42,7 +40,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ParcelRedirectionController.class)
-@Import(RedirectionMapperImpl.class)
 class ParcelRedirectionControllerTest {
 
     private static final String POINTS_URL = "/api/v1/parcels/P1/pickup-points";
@@ -57,7 +54,7 @@ class ParcelRedirectionControllerTest {
 
     @Test
     void searchReturns200WithPoints() throws Exception {
-        when(service.findOptions("U1", "P1")).thenReturn(List.of(new PickupPointEntity("A", "PL", 5000, 1, 800)));
+        when(service.findOptions("U1", "P1")).thenReturn(List.of(new PickupPointDto("A", 800, 5000, 1)));
 
         mockMvc.perform(get(POINTS_URL).header("X-Caller-Id", "U1"))
                 .andExpect(status().isOk())
@@ -69,7 +66,7 @@ class ParcelRedirectionControllerTest {
     @Test
     void confirmationReturns201WithReceipt() throws Exception {
         UUID confirmationId = UUID.fromString("0b0c6a52-6d0c-4c0e-9f0e-3f1f6f0f2a11");
-        when(service.confirm("U1", "P1", "B", "key")).thenReturn(new ReceiptEntity(confirmationId, "P1", "B"));
+        when(service.confirm("U1", "P1", "B", "key")).thenReturn(new ReceiptDto(confirmationId, "P1", "B"));
 
         mockMvc.perform(redirection(VALID_BODY).header("X-Caller-Id", "U1").header("Idempotency-Key", "key"))
                 .andExpect(status().isCreated())
@@ -146,7 +143,7 @@ class ParcelRedirectionControllerTest {
     @Test
     void fullPointReturnsSuggestion() throws Exception {
         when(service.confirm("U1", "P1", "B", "key"))
-                .thenThrow(new PointFullException("B", new PickupPointEntity("A", "PL", 5000, 1, 800)));
+                .thenThrow(new PointFullException("B", new PickupPointDto("A", 800, 5000, 1)));
 
         mockMvc.perform(validRedirection())
                 .andExpect(error(409, "POINT_FULL"))

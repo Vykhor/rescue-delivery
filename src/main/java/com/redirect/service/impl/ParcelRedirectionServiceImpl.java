@@ -1,5 +1,7 @@
 package com.redirect.service.impl;
 
+import com.redirect.dto.PickupPointDto;
+import com.redirect.dto.ReceiptDto;
 import com.redirect.entity.ParcelEntity;
 import com.redirect.entity.ParcelStatus;
 import com.redirect.entity.PickupPointEntity;
@@ -10,6 +12,7 @@ import com.redirect.exceptions.ParcelNotFoundException;
 import com.redirect.exceptions.PointFullException;
 import com.redirect.exceptions.PointNotEligibleException;
 import com.redirect.exceptions.PointNotFoundException;
+import com.redirect.mapper.RedirectionMapper;
 import com.redirect.repository.RedirectionRepository;
 import com.redirect.service.ParcelRedirectionService;
 import com.redirect.service.PickupPointSelectionService;
@@ -24,25 +27,29 @@ public class ParcelRedirectionServiceImpl implements ParcelRedirectionService {
 
     private final RedirectionRepository repository;
     private final PickupPointSelectionService selectionService;
+    private final RedirectionMapper mapper;
 
     public ParcelRedirectionServiceImpl(RedirectionRepository repository,
-                                        PickupPointSelectionService selectionService) {
+                                        PickupPointSelectionService selectionService,
+                                        RedirectionMapper mapper) {
         this.repository = repository;
         this.selectionService = selectionService;
+        this.mapper = mapper;
     }
 
     @Override
-    public List<PickupPointEntity> findOptions(String callerId, String parcelId) {
+    public List<PickupPointDto> findOptions(String callerId, String parcelId) {
         return repository.executeAtomically(() -> {
             ParcelEntity parcel = getOwnedParcel(callerId, parcelId);
             requireInTransit(parcel);
-            return selectionService.selectAvailable(parcel, repository.findAllPoints());
+            return mapper.toPickupPointDtos(selectionService.selectAvailable(parcel, repository.findAllPoints()));
         });
     }
 
     @Override
-    public ReceiptEntity confirm(String callerId, String parcelId, String pointId, String requestKey) {
-        return repository.executeAtomically(() -> confirmUnderLock(callerId, parcelId, pointId, requestKey));
+    public ReceiptDto confirm(String callerId, String parcelId, String pointId, String requestKey) {
+        return repository.executeAtomically(
+                () -> mapper.toReceiptDto(confirmUnderLock(callerId, parcelId, pointId, requestKey)));
     }
 
     /** The order of the checks is defined in SPEC.md, section 3.3. All of them precede the first save. */
@@ -98,9 +105,10 @@ public class ParcelRedirectionServiceImpl implements ParcelRedirectionService {
 
     private void requireAvailable(ParcelEntity parcel, PickupPointEntity point) {
         if (!selectionService.isAvailable(point)) {
-            PickupPointEntity suggestion = selectionService.selectAvailable(parcel, repository.findAllPoints())
+            PickupPointDto suggestion = selectionService.selectAvailable(parcel, repository.findAllPoints())
                     .stream()
                     .findFirst()
+                    .map(mapper::toPickupPointDto)
                     .orElse(null);
             throw new PointFullException(point.id(), suggestion);
         }

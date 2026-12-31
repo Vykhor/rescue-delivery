@@ -1,16 +1,18 @@
 package com.redirect.service.impl;
 
+import com.redirect.dto.ReceiptDto;
 import com.redirect.entity.ParcelEntity;
 import com.redirect.entity.ParcelStatus;
 import com.redirect.entity.PickupPointEntity;
-import com.redirect.entity.ReceiptEntity;
 import com.redirect.exceptions.ParcelNotEligibleException;
 import com.redirect.exceptions.PointFullException;
+import com.redirect.mapper.RedirectionMapper;
 import com.redirect.repository.InitialData;
 import com.redirect.repository.RedirectionRepository;
 import com.redirect.service.ParcelRedirectionService;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Timeout;
+import org.mapstruct.factory.Mappers;
 
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -36,10 +38,10 @@ class ParcelRedirectionServiceRaceTest {
         ParcelRedirectionService service = serviceFor(repository);
 
         List<Object> results = runTogether(IntStream.range(0, THREADS)
-                .<Callable<ReceiptEntity>>mapToObj(i -> () -> service.confirm("U", "P" + i, "X", "key-" + i))
+                .<Callable<ReceiptDto>>mapToObj(i -> () -> service.confirm("U", "P" + i, "X", "key-" + i))
                 .toList());
 
-        assertThat(results).filteredOn(ReceiptEntity.class::isInstance).hasSize(1);
+        assertThat(results).filteredOn(ReceiptDto.class::isInstance).hasSize(1);
         assertThat(results).filteredOn(PointFullException.class::isInstance).hasSize(THREADS - 1);
         assertThat(slots(repository, "X")).isZero();
         assertThat(IntStream.range(0, THREADS)
@@ -56,7 +58,7 @@ class ParcelRedirectionServiceRaceTest {
                 () -> service.confirm("U", "P0", "X", "key-x"),
                 () -> service.confirm("U", "P0", "Y", "key-y")));
 
-        assertThat(results).filteredOn(ReceiptEntity.class::isInstance).hasSize(1);
+        assertThat(results).filteredOn(ReceiptDto.class::isInstance).hasSize(1);
         assertThat(results).filteredOn(ParcelNotEligibleException.class::isInstance).hasSize(1);
         assertThat(slots(repository, "X") + slots(repository, "Y")).isEqualTo(9);
     }
@@ -67,21 +69,21 @@ class ParcelRedirectionServiceRaceTest {
         ParcelRedirectionService service = serviceFor(repository);
 
         List<Object> results = runTogether(IntStream.range(0, THREADS)
-                .<Callable<ReceiptEntity>>mapToObj(i -> () -> service.confirm("U", "P0", "X", "key"))
+                .<Callable<ReceiptDto>>mapToObj(i -> () -> service.confirm("U", "P0", "X", "key"))
                 .toList());
 
-        assertThat(results).hasSize(THREADS).hasOnlyElementsOfType(ReceiptEntity.class);
+        assertThat(results).hasSize(THREADS).hasOnlyElementsOfType(ReceiptDto.class);
         assertThat(results.stream().distinct()).hasSize(1);
         assertThat(slots(repository, "X")).isEqualTo(THREADS - 1);
     }
 
     /** Starts all calls at the same moment. Each result is a receipt or the exception thrown by the call. */
-    private static List<Object> runTogether(List<Callable<ReceiptEntity>> calls) throws InterruptedException {
+    private static List<Object> runTogether(List<Callable<ReceiptDto>> calls) throws InterruptedException {
         ExecutorService executor = Executors.newFixedThreadPool(calls.size());
         try {
             CyclicBarrier start = new CyclicBarrier(calls.size());
-            List<Callable<ReceiptEntity>> synchronizedCalls = calls.stream()
-                    .<Callable<ReceiptEntity>>map(call -> () -> {
+            List<Callable<ReceiptDto>> synchronizedCalls = calls.stream()
+                    .<Callable<ReceiptDto>>map(call -> () -> {
                         start.await();
                         return call.call();
                     })
@@ -94,7 +96,7 @@ class ParcelRedirectionServiceRaceTest {
         }
     }
 
-    private static Object resultOf(Future<ReceiptEntity> future) {
+    private static Object resultOf(Future<ReceiptDto> future) {
         try {
             return future.get();
         } catch (ExecutionException e) {
@@ -122,6 +124,7 @@ class ParcelRedirectionServiceRaceTest {
     }
 
     private static ParcelRedirectionService serviceFor(RedirectionRepository repository) {
-        return new ParcelRedirectionServiceImpl(repository, new PickupPointSelectionServiceImpl());
+        return new ParcelRedirectionServiceImpl(
+                repository, new PickupPointSelectionServiceImpl(), Mappers.getMapper(RedirectionMapper.class));
     }
 }

@@ -1,6 +1,5 @@
 package com.redirect.exceptions;
 
-import com.redirect.mapper.RedirectionMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSourceResolvable;
@@ -25,12 +24,6 @@ public class ServletGlobalExceptionHandler extends ResponseEntityExceptionHandle
     private static final String SUGGESTION = "suggestion";
     private static final String INTERNAL_ERROR_DETAIL = "An unexpected error occurred.";
 
-    private final RedirectionMapper mapper;
-
-    public ServletGlobalExceptionHandler(RedirectionMapper mapper) {
-        this.mapper = mapper;
-    }
-
     @ExceptionHandler
     public ProblemDetail handle(ParcelNotFoundException e) {
         return problem(HttpStatus.NOT_FOUND, ErrorCode.PARCEL_NOT_FOUND, e.getMessage());
@@ -50,7 +43,7 @@ public class ServletGlobalExceptionHandler extends ResponseEntityExceptionHandle
     @ExceptionHandler
     public ProblemDetail handle(PointFullException e) {
         ProblemDetail problem = problem(HttpStatus.CONFLICT, ErrorCode.POINT_FULL, e.getMessage());
-        problem.setProperty(SUGGESTION, e.getSuggestion().map(mapper::toPickupPointDto).orElse(null));
+        problem.setProperty(SUGGESTION, e.getSuggestion().orElse(null));
         return problem;
     }
 
