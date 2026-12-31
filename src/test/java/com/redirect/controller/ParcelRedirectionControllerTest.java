@@ -31,6 +31,9 @@ import java.util.stream.Stream;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -169,6 +172,15 @@ class ParcelRedirectionControllerTest {
         mockMvc.perform(validRedirection())
                 .andExpect(error(500, "INTERNAL_ERROR"))
                 .andExpect(jsonPath("$.detail").value("An unexpected error occurred."));
+    }
+
+    @Test
+    void unsupportedAcceptHeaderReturns406WithoutCallingTheService() throws Exception {
+        when(service.confirm("U1", "P1", "B", "key")).thenReturn(new ReceiptDto(UUID.randomUUID(), "P1", "B"));
+
+        mockMvc.perform(validRedirection().accept("text/csv")).andExpect(status().isNotAcceptable());
+
+        verify(service, never()).confirm(any(), any(), any(), any());
     }
 
     private static ResultMatcher error(int status, String code) {
