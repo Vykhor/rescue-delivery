@@ -100,8 +100,6 @@ Authentication must also be in place before real use: the service currently trus
 
 ## Unfinished work
 
-- Errors outside the specification, such as an unknown URL (404), a wrong method (405) or a wrong
-  content type (415), are returned without a `code`.
 - Receipts and request keys are never removed, so memory use grows until a restart.
 - The build targets Java 17 but has only been run on JDK 22 so far.
 

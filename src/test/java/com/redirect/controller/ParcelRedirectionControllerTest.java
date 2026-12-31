@@ -38,6 +38,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -178,9 +179,19 @@ class ParcelRedirectionControllerTest {
     void unsupportedAcceptHeaderReturns406WithoutCallingTheService() throws Exception {
         when(service.confirm("U1", "P1", "B", "key")).thenReturn(new ReceiptDto(UUID.randomUUID(), "P1", "B"));
 
-        mockMvc.perform(validRedirection().accept("text/csv")).andExpect(status().isNotAcceptable());
+        mockMvc.perform(validRedirection().accept("text/csv")).andExpect(error(406, "NOT_ACCEPTABLE"));
 
         verify(service, never()).confirm(any(), any(), any(), any());
+    }
+
+    @Test
+    void requestThatMatchesNoEndpointReturnsItsStatusAndCode() throws Exception {
+        mockMvc.perform(get("/unknown")).andExpect(error(404, "RESOURCE_NOT_FOUND"));
+        mockMvc.perform(put(REDIRECTIONS_URL)).andExpect(error(405, "METHOD_NOT_ALLOWED"));
+        mockMvc.perform(validRedirection().contentType(MediaType.TEXT_PLAIN))
+                .andExpect(error(415, "UNSUPPORTED_MEDIA_TYPE"));
+
+        verifyNoInteractions(service);
     }
 
     private static ResultMatcher error(int status, String code) {

@@ -14,6 +14,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestControllerAdvice
@@ -23,6 +24,14 @@ public class ServletGlobalExceptionHandler extends ResponseEntityExceptionHandle
     private static final String CODE = "code";
     private static final String SUGGESTION = "suggestion";
     private static final String INTERNAL_ERROR_DETAIL = "An unexpected error occurred.";
+
+    /** Codes of the client errors raised by Spring MVC itself. */
+    private static final Map<Integer, ErrorCode> CODES_BY_STATUS = Map.of(
+            HttpStatus.BAD_REQUEST.value(), ErrorCode.INVALID_REQUEST,
+            HttpStatus.NOT_FOUND.value(), ErrorCode.RESOURCE_NOT_FOUND,
+            HttpStatus.METHOD_NOT_ALLOWED.value(), ErrorCode.METHOD_NOT_ALLOWED,
+            HttpStatus.NOT_ACCEPTABLE.value(), ErrorCode.NOT_ACCEPTABLE,
+            HttpStatus.UNSUPPORTED_MEDIA_TYPE.value(), ErrorCode.UNSUPPORTED_MEDIA_TYPE);
 
     @ExceptionHandler
     public ProblemDetail handle(ParcelNotFoundException e) {
@@ -88,8 +97,9 @@ public class ServletGlobalExceptionHandler extends ResponseEntityExceptionHandle
     @Override
     protected ResponseEntity<Object> createResponseEntity(
             Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        if (body instanceof ProblemDetail problem && status.isSameCodeAs(HttpStatus.BAD_REQUEST)) {
-            problem.setProperty(CODE, ErrorCode.INVALID_REQUEST);
+        ErrorCode code = CODES_BY_STATUS.get(status.value());
+        if (body instanceof ProblemDetail problem && code != null) {
+            problem.setProperty(CODE, code);
         }
         return super.createResponseEntity(body, headers, status, request);
     }

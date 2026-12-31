@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mapstruct.factory.Mappers;
 import org.springframework.core.io.ClassPathResource;
 
@@ -103,6 +104,23 @@ class ParcelRedirectionServiceImplTest {
 
         assertThatThrownBy(() -> service.confirm("U2", "P1", "B", "key"))
                 .isInstanceOf(ParcelNotFoundException.class).hasMessage("Parcel not found.");
+    }
+
+    /** Ownership is checked before the key: a conflict would reveal that the parcel exists. */
+    @Test
+    void usedKeyWithAnotherCallersParcelIsNotFound() {
+        service.confirm("U1", "P1", "B", "key");
+
+        assertThatThrownBy(() -> service.confirm("U1", "P2", "B", "key"))
+                .isInstanceOf(ParcelNotFoundException.class).hasMessage("Parcel not found.");
+    }
+
+    /** The status is checked before the point. */
+    @ParameterizedTest
+    @ValueSource(strings = {"UNKNOWN", "C", "E"})
+    void deliveredParcelIsRejectedWhateverThePoint(String pointId) {
+        assertThatThrownBy(() -> service.confirm("U1", "P3", pointId, "key"))
+                .isInstanceOf(ParcelNotEligibleException.class);
     }
 
     @Test

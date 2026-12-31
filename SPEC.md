@@ -130,6 +130,10 @@ Redirection request and response:
 | `POINT_FULL` | 409 | Suitable point without free slots | FR-19, FR-20 |
 | `POINT_NOT_FOUND` | 422 | Unknown `pointId` | FR-13 |
 | `POINT_NOT_ELIGIBLE` | 422 | Wrong country or weight limit too low | FR-13 |
+| `RESOURCE_NOT_FOUND` | 404 | Unknown URL | NFR-12 |
+| `METHOD_NOT_ALLOWED` | 405 | HTTP method not supported by the URL | NFR-12 |
+| `NOT_ACCEPTABLE` | 406 | `Accept` header does not allow JSON; nothing is changed | NFR-2, NFR-12 |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | Request body is not JSON | NFR-12 |
 | `INTERNAL_ERROR` | 500 | Unexpected failure, no internal details exposed | NFR-5 |
 
 `POINT_FULL` always includes `suggestion`, which is `null` when none remain:
@@ -179,6 +183,7 @@ Redirection request and response:
 - A missing or blank header or field returns 400 with `INVALID_REQUEST` (FR-8).
 - Each business error returns its status and `code` from section 5 (NFR-12).
 - `POINT_FULL` contains `suggestion`, including an explicit `null` (FR-20).
+- An unknown URL, wrong method, unsupported `Accept` or content type returns its status and `code` without calling the service (NFR-2, NFR-12).
 
 **Races** (threads start together, each test has a timeout and its own data)
 - Many parcels compete for the last slot: exactly one succeeds (NFR-1).
