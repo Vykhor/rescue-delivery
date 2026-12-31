@@ -6,7 +6,8 @@ Backend service that lets a customer redirect an in-transit parcel to another pi
 The customer finds a suitable point, takes a slot, can safely repeat the request if the response
 was lost, and gets a suggestion if the chosen point is already full.
 
-Behaviour is defined in [SPEC.md](SPEC.md).
+Behaviour is defined in [SPEC.md](SPEC.md). A possible future version is described in the
+[design note](docs/design-note.md).
 
 ## Prerequisites
 
@@ -98,7 +99,7 @@ Authentication must also be in place before real use: the service currently trus
 
 ## Unfinished work
 
-- The design note (`docs/design-note.md`) and the C1-C4 diagrams are not written yet.
+- The C1-C4 diagrams are not drawn yet.
 - Errors outside the specification, such as an unknown URL (404), a wrong method (405) or a wrong
   content type (415), are returned without a `code`.
 - Receipts and request keys are never removed, so memory use grows until a restart.
